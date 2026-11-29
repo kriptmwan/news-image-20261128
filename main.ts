@@ -32,6 +32,14 @@ if (width > MAX_SIDE || height > MAX_SIDE) {
   throw new Error(`entry.png is ${width}x${height}, over the ${MAX_SIDE}x${MAX_SIDE} cap`);
 }
 
+// A whole PNG ends with its IEND chunk: 4-byte length 0, the ASCII tag
+// "IEND", then its CRC. A truncated copy fails loudly here instead of
+// reaching the gate as a broken file.
+const IEND = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44]);
+if (!bytes.subarray(bytes.length - 12, bytes.length - 4).equals(IEND)) {
+  throw new Error("entry.png has no IEND chunk: the file looks truncated");
+}
+
 mkdirSync(outDir, { recursive: true });
 copyFileSync(source, target);
 const written = statSync(target).size;
